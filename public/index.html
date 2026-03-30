@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Sahayak — AI School Receptionist" />
+  <title>Sahayak — सहायक</title>
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Porcupine Wake Word — loaded from CDN (requires HTTPS or localhost) -->
+  <!-- Using the Picovoice Web SDK via unpkg -->
+  <script src="https://unpkg.com/@picovoice/porcupine-web@3.0.3/dist/iife/porcupine_web.js"></script>
+  <script src="https://unpkg.com/@picovoice/web-voice-processor@2.0.10/dist/iife/web_voice_processor.js"></script>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- Top Bar -->
+  <header id="topBar">
+    <span id="schoolName">Sahayak</span>
+    <div id="topRight">
+      <div id="offlineBadge">Offline / ऑफलाइन</div>
+      <div id="statusDot" title="Online"></div>
+    </div>
+  </header>
+
+  <!-- Safety Badge -->
+  <div id="safetyBadge">
+    For school queries only &nbsp;/&nbsp; केवल स्कूल संबंधी जानकारी
+  </div>
+
+  <!-- Avatar Area -->
+  <main id="avatarArea">
+    <div id="avatarRing" class="state-idle">
+      <!-- D-ID WebRTC video stream -->
+      <video id="avatarVideo" autoplay playsinline></video>
+
+      <!-- SVG Fallback: Indian female receptionist illustration -->
+      <div id="avatarFallback">
+        <svg viewBox="0 0 340 430" xmlns="http://www.w3.org/2000/svg" width="340" height="430">
+          <!-- Background gradient -->
+          <defs>
+            <linearGradient id="skinGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#F5C09A;stop-opacity:1" />
+              <stop offset="100%" style="stop-color:#E8A87C;stop-opacity:1" />
+            </linearGradient>
+            <linearGradient id="sareeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color:#E8811A;stop-opacity:1" />
+              <stop offset="100%" style="stop-color:#C06010;stop-opacity:1" />
+            </linearGradient>
+            <linearGradient id="blouseGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#2E7D50;stop-opacity:1" />
+              <stop offset="100%" style="stop-color:#1B5E35;stop-opacity:1" />
+            </linearGradient>
+            <linearGradient id="bgGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#FDE8C8;stop-opacity:1" />
+              <stop offset="100%" style="stop-color:#F5D5A0;stop-opacity:1" />
+            </linearGradient>
+          </defs>
+
+          <!-- Body background -->
+          <rect width="340" height="430" fill="url(#bgGrad)" />
+
+          <!-- Saree drape (body) -->
+          <ellipse cx="170" cy="340" rx="120" ry="130" fill="url(#sareeGrad)" />
+          <!-- Saree pallu folds -->
+          <path d="M90 290 Q130 270 170 290 Q130 310 90 290Z" fill="#C06010" opacity="0.6" />
+          <path d="M170 290 Q210 270 250 290 Q210 310 170 290Z" fill="#C06010" opacity="0.4" />
+
+          <!-- Blouse -->
+          <ellipse cx="170" cy="265" rx="62" ry="38" fill="url(#blouseGrad)" />
+
+          <!-- Neck -->
+          <rect x="153" y="215" width="34" height="40" rx="10" fill="url(#skinGrad)" />
+
+          <!-- Head -->
+          <ellipse cx="170" cy="180" rx="65" ry="72" fill="url(#skinGrad)" />
+
+          <!-- Hair (bun style) -->
+          <ellipse cx="170" cy="118" rx="58" ry="50" fill="#3D1F0A" />
+          <!-- Hair bun -->
+          <ellipse cx="170" cy="112" rx="24" ry="20" fill="#5C3010" />
+          <!-- Bindi -->
+          <circle cx="170" cy="155" r="5" fill="#C62828" />
+          <!-- Maang tikka chain -->
+          <path d="M170 112 Q165 130 170 150" stroke="#DAA520" stroke-width="1.5" fill="none" />
+
+          <!-- Face features -->
+          <!-- Eyes -->
+          <ellipse cx="148" cy="175" rx="11" ry="8" fill="#fff" />
+          <ellipse cx="192" cy="175" rx="11" ry="8" fill="#fff" />
+          <circle cx="150" cy="175" r="5" fill="#3D1F0A" />
+          <circle cx="194" cy="175" r="5" fill="#3D1F0A" />
+          <circle cx="152" cy="173" r="1.5" fill="#fff" />
+          <circle cx="196" cy="173" r="1.5" fill="#fff" />
+          <!-- Eyebrows -->
+          <path d="M137 165 Q148 160 159 165" stroke="#3D1F0A" stroke-width="2.5" fill="none" stroke-linecap="round" />
+          <path d="M181 165 Q192 160 203 165" stroke="#3D1F0A" stroke-width="2.5" fill="none" stroke-linecap="round" />
+          <!-- Nose -->
+          <path d="M167 183 Q170 195 173 183" stroke="#C8855A" stroke-width="1.5" fill="none" />
+          <!-- Nose stud -->
+          <circle cx="163" cy="192" r="2.5" fill="#DAA520" />
+          <!-- Mouth — gentle smile -->
+          <path d="M155 205 Q170 218 185 205" stroke="#C8855A" stroke-width="2.5" fill="none" stroke-linecap="round" />
+          <!-- Cheeks -->
+          <ellipse cx="132" cy="195" rx="12" ry="8" fill="#F4A0A0" opacity="0.4" />
+          <ellipse cx="208" cy="195" rx="12" ry="8" fill="#F4A0A0" opacity="0.4" />
+
+          <!-- Earrings (jhumka) -->
+          <circle cx="106" cy="185" r="7" fill="#DAA520" />
+          <ellipse cx="106" cy="197" rx="5" ry="8" fill="#DAA520" />
+          <circle cx="234" cy="185" r="7" fill="#DAA520" />
+          <ellipse cx="234" cy="197" rx="5" ry="8" fill="#DAA520" />
+
+          <!-- Necklace -->
+          <path d="M130 248 Q170 270 210 248" stroke="#DAA520" stroke-width="2" fill="none" />
+          <circle cx="170" cy="268" r="5" fill="#DAA520" />
+
+          <!-- Arms -->
+          <ellipse cx="90" cy="300" rx="22" ry="50" fill="url(#skinGrad)" transform="rotate(-10 90 300)" />
+          <ellipse cx="250" cy="300" rx="22" ry="50" fill="url(#skinGrad)" transform="rotate(10 250 300)" />
+
+          <!-- Bangles left -->
+          <ellipse cx="82" cy="332" rx="14" ry="5" fill="none" stroke="#E8811A" stroke-width="3" />
+          <ellipse cx="82" cy="340" rx="14" ry="5" fill="none" stroke="#2E7D50" stroke-width="3" />
+          <!-- Bangles right -->
+          <ellipse cx="258" cy="332" rx="14" ry="5" fill="none" stroke="#E8811A" stroke-width="3" />
+          <ellipse cx="258" cy="340" rx="14" ry="5" fill="none" stroke="#2E7D50" stroke-width="3" />
+
+          <!-- Saree border decoration -->
+          <path d="M50 430 Q170 395 290 430" stroke="#DAA520" stroke-width="2.5" fill="none" />
+        </svg>
+      </div>
+    </div>
+
+    <!-- State Label -->
+    <div id="stateLabel">
+      <span id="micIndicator"></span>
+      <span id="stateLabelText">Say 'Sahayak' to begin &nbsp;/&nbsp; बोलें 'सहायक' शुरू करने के लिए</span>
+    </div>
+  </main>
+
+  <!-- Subtitle Bar -->
+  <div id="subtitleBar">
+    <span id="subtitleText"></span>
+  </div>
+
+</div>
+
+<!-- Rangoli Corner Decorations -->
+<svg class="rangoli-corner bottom-left" viewBox="0 0 110 110" xmlns="http://www.w3.org/2000/svg">
+  <g fill="none" stroke="#E8811A" stroke-width="1.5">
+    <!-- Concentric petal rings -->
+    <circle cx="0" cy="110" r="90" />
+    <circle cx="0" cy="110" r="70" />
+    <circle cx="0" cy="110" r="50" />
+    <circle cx="0" cy="110" r="30" />
+    <!-- Diagonal lines (rangoli arms) -->
+    <line x1="0" y1="110" x2="110" y2="0" />
+    <line x1="0" y1="80" x2="80" y2="0" />
+    <line x1="0" y1="55" x2="55" y2="0" />
+    <!-- Petals -->
+    <path d="M0 110 Q30 75 55 55 Q75 35 110 0 Q85 30 70 55 Q55 75 0 110Z" fill="#E8811A" opacity="0.15" />
+    <!-- Dots -->
+    <circle cx="28" cy="82" r="3" fill="#E8811A" opacity="0.6" />
+    <circle cx="55" cy="55" r="3" fill="#2E7D50" opacity="0.6" />
+    <circle cx="82" cy="28" r="3" fill="#E8811A" opacity="0.6" />
+  </g>
+</svg>
+
+<svg class="rangoli-corner bottom-right" viewBox="0 0 110 110" xmlns="http://www.w3.org/2000/svg">
+  <g fill="none" stroke="#E8811A" stroke-width="1.5">
+    <circle cx="0" cy="110" r="90" />
+    <circle cx="0" cy="110" r="70" />
+    <circle cx="0" cy="110" r="50" />
+    <circle cx="0" cy="110" r="30" />
+    <line x1="0" y1="110" x2="110" y2="0" />
+    <line x1="0" y1="80" x2="80" y2="0" />
+    <line x1="0" y1="55" x2="55" y2="0" />
+    <path d="M0 110 Q30 75 55 55 Q75 35 110 0 Q85 30 70 55 Q55 75 0 110Z" fill="#E8811A" opacity="0.15" />
+    <circle cx="28" cy="82" r="3" fill="#E8811A" opacity="0.6" />
+    <circle cx="55" cy="55" r="3" fill="#2E7D50" opacity="0.6" />
+    <circle cx="82" cy="28" r="3" fill="#E8811A" opacity="0.6" />
+  </g>
+</svg>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,322 @@
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap');
+
+/* ─── CSS Variables ─────────────────────────────────────────────────────── */
+:root {
+  --saffron:    #E8811A;
+  --cream:      #FDF6EC;
+  --green:      #2E7D50;
+  --brown:      #5C3D1E;
+  --grey:       #9E9E9E;
+  --blue:       #1565C0;
+  --red:        #C62828;
+
+  --ring-idle:       #9E9E9E;
+  --ring-listening:  #2E7D50;
+  --ring-processing: #E8811A;
+  --ring-speaking:   #1565C0;
+
+  --font-main: 'Baloo 2', 'Noto Sans Devanagari', sans-serif;
+}
+
+/* ─── Reset & Base ──────────────────────────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--cream);
+  font-family: var(--font-main);
+  color: var(--brown);
+  user-select: none;
+}
+
+/* ─── Layout ────────────────────────────────────────────────────────────── */
+#app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100vh;
+  width: 100vw;
+  position: relative;
+  background: linear-gradient(180deg, #FDF6EC 0%, #F5E6C8 100%);
+}
+
+/* ─── Top Bar ───────────────────────────────────────────────────────────── */
+#topBar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 28px 10px;
+  background: var(--brown);
+  box-shadow: 0 2px 8px rgba(92,61,30,0.3);
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+#schoolName {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--cream);
+  letter-spacing: 0.5px;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+
+#topRight {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#statusDot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+  transition: background 0.4s, box-shadow 0.4s;
+}
+
+#statusDot.offline {
+  background: var(--red);
+  box-shadow: 0 0 6px var(--red);
+}
+
+/* ─── Offline Badge ─────────────────────────────────────────────────────── */
+#offlineBadge {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  background: var(--red);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 20px;
+  letter-spacing: 0.5px;
+}
+
+#offlineBadge.visible {
+  display: flex;
+}
+
+#offlineBadge::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+/* ─── Safety Badge ──────────────────────────────────────────────────────── */
+#safetyBadge {
+  font-size: 0.8rem;
+  color: var(--brown);
+  background: rgba(232,129,26,0.15);
+  border: 1px solid rgba(232,129,26,0.4);
+  border-radius: 20px;
+  padding: 5px 16px;
+  margin-top: 10px;
+  text-align: center;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  flex-shrink: 0;
+}
+
+/* ─── Avatar Area ───────────────────────────────────────────────────────── */
+#avatarArea {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  padding: 12px 0 4px;
+}
+
+#avatarRing {
+  position: relative;
+  width: 340px;
+  height: 430px;
+  border-radius: 50% 50% 48% 48% / 55% 55% 45% 45%;
+  border: 6px solid var(--ring-idle);
+  box-shadow: 0 0 0 4px rgba(158,158,158,0.15), 0 8px 32px rgba(92,61,30,0.18);
+  transition: border-color 0.5s ease, box-shadow 0.5s ease;
+  overflow: hidden;
+  background: var(--cream);
+}
+
+#avatarRing.state-listening {
+  border-color: var(--ring-listening);
+  box-shadow: 0 0 0 6px rgba(46,125,80,0.15), 0 8px 32px rgba(46,125,80,0.3);
+  animation: pulseListening 1.2s ease-in-out infinite;
+}
+
+#avatarRing.state-processing {
+  border-color: var(--ring-processing);
+  box-shadow: 0 0 0 6px rgba(232,129,26,0.15), 0 8px 32px rgba(232,129,26,0.3);
+  animation: pulseProcessing 2s ease-in-out infinite;
+}
+
+#avatarRing.state-speaking {
+  border-color: var(--ring-speaking);
+  box-shadow: 0 0 0 6px rgba(21,101,192,0.15), 0 8px 32px rgba(21,101,192,0.3);
+  animation: pulseSpeaking 1.8s ease-in-out infinite;
+}
+
+@keyframes pulseListening {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(46,125,80,0.15), 0 8px 32px rgba(46,125,80,0.25); }
+  50%       { box-shadow: 0 0 0 12px rgba(46,125,80,0.08), 0 8px 40px rgba(46,125,80,0.45); }
+}
+
+@keyframes pulseProcessing {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(232,129,26,0.15), 0 8px 32px rgba(232,129,26,0.25); }
+  50%       { box-shadow: 0 0 0 12px rgba(232,129,26,0.08), 0 8px 40px rgba(232,129,26,0.40); }
+}
+
+@keyframes pulseSpeaking {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(21,101,192,0.15), 0 8px 32px rgba(21,101,192,0.20); }
+  50%       { box-shadow: 0 0 0 10px rgba(21,101,192,0.08), 0 8px 40px rgba(21,101,192,0.35); }
+}
+
+/* D-ID Avatar video */
+#avatarVideo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: none;
+}
+
+#avatarVideo.active {
+  display: block;
+}
+
+/* SVG Fallback Avatar */
+#avatarFallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(160deg, #FDE8C8 0%, #F5D5A0 100%);
+}
+
+/* ─── State Label ───────────────────────────────────────────────────────── */
+#stateLabel {
+  margin-top: 14px;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--brown);
+  text-align: center;
+  letter-spacing: 0.3px;
+  min-height: 1.4em;
+  transition: color 0.4s;
+  flex-shrink: 0;
+}
+
+#stateLabel.state-listening { color: var(--green); }
+#stateLabel.state-processing { color: var(--saffron); }
+#stateLabel.state-speaking { color: var(--blue); }
+
+/* Mic pulse indicator */
+#micIndicator {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--green);
+  margin-right: 6px;
+  vertical-align: middle;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+#micIndicator.active {
+  opacity: 1;
+  animation: micPulse 0.8s ease-in-out infinite;
+}
+
+@keyframes micPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50%       { transform: scale(1.5); opacity: 0.6; }
+}
+
+/* ─── Subtitle Bar ──────────────────────────────────────────────────────── */
+#subtitleBar {
+  width: 90%;
+  max-width: 800px;
+  min-height: 64px;
+  background: rgba(92,61,30,0.08);
+  border: 1px solid rgba(92,61,30,0.15);
+  border-radius: 12px;
+  padding: 12px 24px;
+  margin: 10px 0 14px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--brown);
+  text-align: center;
+  line-height: 1.5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.3s;
+  word-break: break-word;
+}
+
+#subtitleBar.highlight {
+  background: rgba(232,129,26,0.12);
+  border-color: rgba(232,129,26,0.35);
+}
+
+/* ─── Rangoli Corner Decorations ────────────────────────────────────────── */
+.rangoli-corner {
+  position: fixed;
+  width: 110px;
+  height: 110px;
+  opacity: 0.22;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.rangoli-corner.bottom-left {
+  bottom: 0;
+  left: 0;
+}
+
+.rangoli-corner.bottom-right {
+  bottom: 0;
+  right: 0;
+  transform: scaleX(-1);
+}
+
+/* ─── Responsive for smaller screens ───────────────────────────────────── */
+@media (max-height: 650px) {
+  #avatarRing {
+    width: 260px;
+    height: 330px;
+  }
+
+  #subtitleBar {
+    font-size: 1rem;
+    min-height: 50px;
+    padding: 8px 16px;
+  }
+}
+
+@media (max-height: 500px) {
+  #avatarRing {
+    width: 200px;
+    height: 260px;
+  }
+
+  #safetyBadge {
+    display: none;
+  }
+}
